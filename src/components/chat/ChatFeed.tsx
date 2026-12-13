@@ -48,7 +48,11 @@ export function ChatFeed({
     handleFeedback 
   } = useChatActions();
 
-  useJobPoller(messages, setMessages, session, () => fetchHistory(user));
+  const handleFetchHistory = React.useCallback(async () => {
+    await fetchHistory(user);
+  }, [fetchHistory, user]);
+
+  useJobPoller(messages, setMessages, session, handleFetchHistory);
 
   return (
     <div className="flex-1 overflow-y-auto px-4 md:px-8 pt-8 pb-10 space-y-10 font-sans custom-scrollbar">
@@ -104,7 +108,7 @@ export function ChatFeed({
                         setFontTargetSection={setFontTargetSection}
                         fontFileInputRef={fontFileInputRef}
                       />
-                    ) : activeType === 'chat' && (activeContent || m.job?.status !== 'done') ? (
+                    ) : activeType === 'chat' || m.type === 'chat' ? (
                       <ChatReplyBubble
                         message={m}
                         activeContent={activeContent}

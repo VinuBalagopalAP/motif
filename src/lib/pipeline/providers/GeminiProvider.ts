@@ -50,7 +50,7 @@ export class GeminiProvider implements LLMProvider {
         return JSON.parse(cleanedText);
       } catch (error: any) {
         const errorMessage = error?.message?.toLowerCase() || "";
-        if (errorMessage.includes("429") || errorMessage.includes("too many requests") || errorMessage.includes("quota")) {
+        if (errorMessage.includes("429") || errorMessage.includes("too many requests") || errorMessage.includes("quota") || errorMessage.includes("503")) {
           this.rotateKey();
           attempts++;
           continue;
@@ -101,8 +101,17 @@ export class GeminiProvider implements LLMProvider {
                 },
                 {
                   name: "generate_ugc_video",
-                  description: "Trigger the generation of a short-form UGC-style video for a given product or URL. Use this tool whenever the user shares a product URL or asks for a video.",
-                  parameters: { type: "OBJECT" as any, properties: {} }
+                  description: "Trigger the generation of a short-form UGC-style video. ONLY call this if the user EXPLICITLY asks to generate/create a video or ad. Do NOT call this to demonstrate your functionalities. If the user asks to create a video but DOES NOT provide any topic or product, do NOT call this tool — just chat and ask them what the video should be about.",
+                  parameters: { 
+                    type: "OBJECT" as any, 
+                    properties: { 
+                      user_provided_topic_or_url: { 
+                        type: "STRING" as any, 
+                        description: "The specific product, URL, or conceptual topic the user asked to make a video about. MUST be extracted from the user prompt."
+                      }
+                    },
+                    required: ["user_provided_topic_or_url"]
+                  }
                 }
               ]
             }
@@ -148,11 +157,18 @@ export class GeminiProvider implements LLMProvider {
           }
         }
 
+        // If Gemini only called a tool (which was blocked) and generated no text, 
+        // provide a safe fallback so the chat bubble doesn't collapse to empty/video state
+        if (!fullReply) {
+          fullReply = "I'm here to help! Feel free to ask me anything, or share a product link if you'd like me to create a UGC video.";
+          yield { type: 'text', text: fullReply };
+        }
+
         yield { type: 'done', sources: [], reply: fullReply };
         return; // Success, exit generator
       } catch (error: any) {
         const errorMessage = error?.message?.toLowerCase() || "";
-        if (errorMessage.includes("429") || errorMessage.includes("too many requests") || errorMessage.includes("quota")) {
+        if (errorMessage.includes("429") || errorMessage.includes("too many requests") || errorMessage.includes("quota") || errorMessage.includes("503")) {
           this.rotateKey();
           attempts++;
           continue;

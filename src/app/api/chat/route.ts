@@ -42,9 +42,20 @@ export async function POST(req: Request) {
               assistantMessageId = await insertMessage({ job_id: activeJobId, user_id: userId, role: 'assistant', content: '', type: 'chat', variants: [] }, token);
             }
           } else {
-             await updateJobStatus(activeJobId, { status: 'started' }, token);
-             await insertMessage({ job_id: activeJobId, user_id: userId, role: 'user', content: message, attachments: attachments.length > 0 ? attachments : undefined }, token);
-             assistantMessageId = await insertMessage({ job_id: activeJobId, user_id: userId, role: 'assistant', content: '', type: 'chat', variants: [] }, token);
+            // Check if the job still exists before updating it
+            const updated = await updateJobStatus(activeJobId, { status: 'started' }, token);
+            const jobExists = updated !== false;
+            
+            if (!jobExists) {
+              // The job was deleted — create a new one and reset the chatId
+              logger.warn({ chatId: activeJobId }, 'ChatId not found in DB, creating new job');
+              activeJobId = await createJob(message, userId, token, {});
+            }
+            
+            if (activeJobId) {
+              await insertMessage({ job_id: activeJobId, user_id: userId, role: 'user', content: message, attachments: attachments.length > 0 ? attachments : undefined }, token);
+              assistantMessageId = await insertMessage({ job_id: activeJobId, user_id: userId, role: 'assistant', content: '', type: 'chat', variants: [] }, token);
+            }
           }
           
           const jobId = activeJobId as string;

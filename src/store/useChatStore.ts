@@ -143,9 +143,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
           };
         });
       } else {
+        // Fallback for legacy jobs with no message rows
+        // If the job errored/was cancelled, show a finished chat bubble (not raw error)
+        const isTerminal = job.status === 'done' || job.status === 'error';
+        const syntheticJob: Job = isTerminal
+          ? { ...job, status: 'done', product_json: { chat_reply: job.error ? `⚠️ ${job.error}` : job.message } }
+          : job;
         return [
           { id: `user-${job.id}`, role: 'user', content: job.message },
-          { id: `asst-${job.id}`, role: 'assistant', content: '', jobId: job.id, job }
+          { id: `asst-${job.id}`, role: 'assistant', content: '', jobId: job.id, job: syntheticJob }
         ] as Message[];
       }
     };

@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
 import { Toaster } from "sonner";
+import { DevLogForwarder } from "@/components/DevLogForwarder";
 
 const font = Plus_Jakarta_Sans({ subsets: ["latin"] });
 
@@ -35,6 +36,7 @@ export default function RootLayout({
         <AuthProvider>
           {children}
           <Toaster position="top-center" richColors />
+          {process.env.NODE_ENV === 'development' && <DevLogForwarder />}
         </AuthProvider>
       </body>
     </html>

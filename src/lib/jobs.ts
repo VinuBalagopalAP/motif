@@ -52,16 +52,20 @@ export async function createJob(message: string, userId: string, token: string, 
   return data.id;
 }
 
-export async function updateJobStatus(id: string, updates: Partial<Job>, token?: string): Promise<void> {
+export async function updateJobStatus(id: string, updates: Partial<Job>, token?: string): Promise<boolean> {
   const client = getScopedClient(token);
-  const { error } = await client
+  const { data, error } = await client
     .from('video_jobs')
     .update(updates)
-    .eq('id', id);
+    .eq('id', id)
+    .select('id');
 
   if (error) {
     console.error("Failed to update job status:", error);
+    return false;
   }
+  // data will be an empty array if no rows matched
+  return Array.isArray(data) && data.length > 0;
 }
 
 export async function insertMessage(msg: Partial<import('@/types').DbMessage>, token?: string): Promise<string | null> {

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.0] - 2026-06-27
+
+### Added
+- **Fast Proxy Routes**: Created lightweight Edge Proxy routes for Unsplash, Pexels, Coverr, and Giphy (`/api/assets/*`) to securely execute API calls in parallel on the server while keeping API keys completely hidden from the client browser.
+- **Client-Side Asset Orchestration**: Shifted the heavy `Promise.allSettled` media fetching orchestrator out of the monolithic backend worker and natively into the user's browser. This guarantees the backend only waits for AI text generation, successfully preventing Vercel's 60-second timeouts.
+- **WebSocket Orchestration Handshake**: The Supabase WebSocket layer now intercepts `picking assets` status broadcasts to seamlessly transition execution logic from the server directly to the React client in real-time.
+
 All notable changes to the Motif UGC Video Generator will be documented in this file.
 
 ## [1.14.0] - 2026-06-27

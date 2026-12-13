@@ -160,7 +160,14 @@ export function ChatReplyBubble({
             </div>
           </div>
         )}
-        {m.job?.status !== 'done' && isLatest && (
+        {m.job?.status === 'error' && isLatest && (
+          <div className={`flex items-center gap-3 text-red-500 font-semibold text-sm ${activeContent ? 'mt-4 pt-4 border-t border-gray-100' : ''}`}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span>Generation failed: {m.job.error || 'Unknown error'}</span>
+          </div>
+        )}
+
+        {m.job?.status !== 'done' && m.job?.status !== 'error' && isLatest && (
           <div className={`flex items-center gap-3 text-[#757575] font-semibold text-sm ${activeContent ? 'mt-4 pt-4 border-t border-gray-100' : ''}`}>
             <div className="w-4 h-4 border-2 border-gray-200 border-t-[#08c225] rounded-full animate-spin"></div>
             <span className="animate-pulse">{m.job?.status || 'Thinking...'}</span>

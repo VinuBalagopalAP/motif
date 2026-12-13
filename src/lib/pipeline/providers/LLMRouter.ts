@@ -35,9 +35,9 @@ export class LLMRouter {
     token?: string,
     activeJobId?: string
   ): AsyncGenerator<ChatEvent, void, unknown> {
-    
+
     if (CircuitBreaker.isClaudeRevoked()) {
-      yield { type: 'status', message: 'Claude API revoked, using Gemini...' };
+      yield { type: 'status', message: 'Changing models to keep your request running...' };
       yield* this.gemini.streamChat(message, history, attachments, systemPrompt, userId, token, activeJobId);
       return;
     }

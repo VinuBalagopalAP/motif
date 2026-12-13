@@ -265,7 +265,7 @@ export function useChatActions() {
     setAttachments([]);
 
     const userMessage: Message = { id: Date.now().toString(), role: "user", content: prompt, attachments: currentAttachments.length > 0 ? currentAttachments : undefined };
-    const assistantMessage: Message = { id: (Date.now() + 1).toString(), role: "assistant", content: "" };
+    const assistantMessage: Message = { id: (Date.now() + 1).toString(), role: "assistant", content: "", type: "chat" };
 
     setMessages(prev => [...(historyOverride || prev), userMessage, assistantMessage]);
     setLoading(true);
@@ -282,12 +282,15 @@ export function useChatActions() {
           userId: user.id,
           chatId: activeChatId,
           attachments: currentAttachments.length > 0 ? currentAttachments : undefined,
-          history: (historyOverride || messages).map(m => ({
-            role: m.role,
-            type: m.type || (m.role === 'assistant' ? (m.job?.product_json?.chat_reply ? 'chat' : 'video') : undefined),
-            content: m.role === 'assistant' ? (m.job?.product_json?.chat_reply || "Generated a video.") : m.content,
-            attachments: m.attachments
-          }))
+          history: (historyOverride || messages).map(m => {
+            const activeVariant = m.variants ? m.variants[m.activeVariantIndex ?? m.variants.length - 1] : undefined;
+            return {
+              role: m.role,
+              type: m.type || (activeVariant ? activeVariant.type : (m.role === 'assistant' && !m.content ? 'video' : 'chat')),
+              content: activeVariant?.content || m.content || (m.role === 'assistant' ? "Generated a video." : ""),
+              attachments: m.attachments
+            };
+          })
         })
       });
       const contentType = res.headers.get("content-type");
@@ -324,7 +327,7 @@ export function useChatActions() {
                     ...m,
                     jobId: event.chatId,
                     type: 'chat',
-                    job: { status: 'Thinking...', product_json: { chat_reply: '', sources: [] } } as any
+                    job: { status: 'started', product_json: { chat_reply: '', sources: [] } } as any
                   } : m
                 ));
               } else if (event.type === 'status') {
@@ -333,6 +336,8 @@ export function useChatActions() {
                   m.id === assistantMessage.id ? {
                     ...m,
                     type: 'chat',
+                    content: currentReply,
+                    variants: [{ type: 'chat', content: currentReply, sources: currentSources }],
                     job: { status: currentStatus, product_json: { chat_reply: currentReply, sources: currentSources } } as any
                   } : m
                 ));
@@ -342,7 +347,9 @@ export function useChatActions() {
                   m.id === assistantMessage.id ? {
                     ...m,
                     type: 'chat',
-                    job: { status: 'Streaming text...', product_json: { chat_reply: currentReply, sources: currentSources } } as any
+                    content: currentReply,
+                    variants: [{ type: 'chat', content: currentReply, sources: currentSources }],
+                    job: { status: 'started', product_json: { chat_reply: currentReply, sources: currentSources } } as any
                   } : m
                 ));
               } else if (event.type === 'trigger_video') {
@@ -354,6 +361,8 @@ export function useChatActions() {
                   m.id === assistantMessage.id ? {
                     ...m,
                     type: 'chat',
+                    content: currentReply,
+                    variants: [{ type: 'chat', content: currentReply, sources: currentSources }],
                     job: { status: isWaitingForVideo ? 'started' : 'done', product_json: { chat_reply: currentReply, sources: currentSources } } as any
                   } : m
                 ));

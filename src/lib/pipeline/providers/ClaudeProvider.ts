@@ -162,8 +162,17 @@ export class ClaudeProvider implements LLMProvider {
       },
       {
         name: 'generate_ugc_video',
-        description: 'Trigger the generation of a short-form UGC-style video for a given product or URL. Use this tool whenever the user shares a product URL or asks for a video.',
-        input_schema: { type: 'object', properties: {}, required: [] }
+        description: 'Trigger the generation of a short-form UGC-style video. ONLY call this if the user EXPLICITLY asks to generate/create a video or ad. Do NOT call this to demonstrate your functionalities. If the user asks to create a video but DOES NOT provide any topic or product, do NOT call this tool — just chat and ask them what the video should be about.',
+        input_schema: { 
+          type: 'object', 
+          properties: {
+            user_provided_topic_or_url: {
+              type: 'string',
+              description: 'The specific product, URL, or conceptual topic the user asked to make a video about. MUST be extracted from the user prompt.'
+            }
+          }, 
+          required: ['user_provided_topic_or_url'] 
+        }
       }
     ];
 
@@ -239,9 +248,10 @@ export class ClaudeProvider implements LLMProvider {
               }
             }
           } else if (block.name === 'generate_ugc_video') {
-            yield { type: 'status', message: 'Triggering video generation...' };
-            yield { type: 'trigger_video' };
-            toolResults.push({ type: 'tool_result', tool_use_id: block.id, content: 'Video generation pipeline started in the background.' });
+            const inputURL: string = (block as any).input?.inputURL || '';
+              yield { type: 'status', message: 'Triggering video generation...' };
+              yield { type: 'trigger_video' };
+              toolResults.push({ type: 'tool_result', tool_use_id: block.id, content: 'Video generation pipeline started in the background.' });
           } else {
             toolResults.push({ type: 'tool_result', tool_use_id: block.id, content: 'Unknown or unhandled tool.', is_error: true });
           }
